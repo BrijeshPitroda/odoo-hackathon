@@ -22,3 +22,6 @@ staticfiles/
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Frontend React Application
+Frontend/
