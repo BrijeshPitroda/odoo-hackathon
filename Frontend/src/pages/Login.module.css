@@ -148,13 +148,14 @@
 }
 
 .formTitle {
-  font-size: 2rem;
+  font-size: 2.25rem;
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 0.5rem;
 }
 
 .formSubtitle {
+  font-size: 1.1rem;
   color: var(--text-secondary);
   margin-bottom: 2.5rem;
 }
@@ -165,7 +166,7 @@
 
 .formGroup label {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 0.5rem;
@@ -182,7 +183,7 @@
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 1rem;
+  font-size: 1.125rem;
   transition: border-color 0.2s ease;
 }
 
@@ -225,25 +226,25 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
 .forgotPassword {
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--brand-primary);
   font-weight: 500;
 }
 
 .submitBtn {
   width: 100%;
-  padding: 1rem;
+  padding: 1.125rem;
   background-color: var(--brand-primary);
   color: white;
   border: none;
   border-radius: var(--radius-sm);
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
   display: flex;
   justify-content: center;
@@ -264,7 +265,7 @@
 }
 
 .roleAccessInfo h4 {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -279,13 +280,13 @@
 
 .roleGrid strong {
   display: block;
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--text-primary);
   margin-bottom: 0.25rem;
 }
 
 .roleGrid p {
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
   margin: 0;
 }

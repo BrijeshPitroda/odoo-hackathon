@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Truck, 
@@ -7,7 +7,8 @@ import {
   Wrench, 
   Fuel, 
   BarChart3, 
-  Settings
+  Settings,
+  LogOut
 } from 'lucide-react';
 import styles from './Layout.module.css';
 
@@ -27,6 +28,13 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ onClose }: SidebarProps) {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // Basic logout handling
+    navigate('/login');
+  };
+
   return (
     <aside className={styles.sidebar}>
       <div className={styles.sidebarLogo}>
@@ -59,10 +67,13 @@ export default function Sidebar({ onClose }: SidebarProps) {
 
       <div className={styles.userProfile}>
         <div className={styles.avatar}>RK</div>
-        <div>
+        <div className={styles.userInfo}>
           <div className={styles.userName}>Raven K.</div>
           <div className={styles.userRole}>DISPATCHER</div>
         </div>
+        <button className={styles.logoutBtn} onClick={handleLogout} title="Sign Out">
+          <LogOut size={18} />
+        </button>
       </div>
     </aside>
   );
