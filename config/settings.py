@@ -39,9 +39,13 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
+    # Third party apps
     'rest_framework',
     'django_filters',
     'drf_spectacular',
+
+    # Local apps
+    'accounts',
 ]
 
 MEDIA_URL = "/media/"
@@ -138,3 +142,6 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Authentication configuration
+AUTH_USER_MODEL = 'accounts.User'
