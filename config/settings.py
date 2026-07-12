@@ -60,6 +60,8 @@ INSTALLED_APPS = [
     'expenses',
     'dashboard',
     'reports',
+    'fleet',
+    'operations.apps.OperationsConfig',
 ]
 
 MEDIA_URL = "/media/"
@@ -75,8 +77,6 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',

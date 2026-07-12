@@ -33,6 +33,16 @@ class VehicleSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'created_at', 'updated_at']
 
 
+class TripSummarySerializer(serializers.ModelSerializer):
+    """Lightweight trip serializer for dashboard lists."""
+
+    vehicle_name = serializers.CharField(source='vehicle.name', read_only=True)
+
+    class Meta:
+        model = Trip
+        fields = ['id', 'vehicle_name', 'origin', 'destination', 'status', 'start_date']
+
+
 class TripSerializer(serializers.ModelSerializer):
     """
     Serializer for Trip.

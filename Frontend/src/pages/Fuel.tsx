@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Fuel as FuelIcon, Receipt, TrendingDown, BarChart2, ClipboardList } from 'lucide-react';
+import { apiFetch, fetchAllPages } from '../services/api';
 import styles from './Fuel.module.css';
 
 interface Vehicle {
@@ -48,14 +49,11 @@ export default function Fuel() {
 
   const fetchVehicles = async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/fleet/vehicles/');
-      if (res.ok) {
-        const data = await res.json();
-        setVehicles(data);
-        if (data.length > 0) {
-          setNewFuel((prev) => ({ ...prev, vehicle: data[0].id.toString() }));
-          setNewExpense((prev) => ({ ...prev, vehicle: data[0].id.toString() }));
-        }
+      const data = await fetchAllPages<Vehicle>('/api/fleet/vehicles/');
+      setVehicles(data);
+      if (data.length > 0) {
+        setNewFuel((prev) => ({ ...prev, vehicle: data[0].id.toString() }));
+        setNewExpense((prev) => ({ ...prev, vehicle: data[0].id.toString() }));
       }
     } catch (e) {
       console.error(e);
@@ -64,10 +62,8 @@ export default function Fuel() {
 
   const fetchFuelLogs = async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/operations/fuel/');
-      if (res.ok) {
-        setFuelLogs(await res.json());
-      }
+      const data = await fetchAllPages<FuelLog>('/api/operations/fuel/');
+      setFuelLogs(data);
     } catch (e) {
       console.error(e);
     }
@@ -75,10 +71,8 @@ export default function Fuel() {
 
   const fetchExpenses = async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/operations/expenses/');
-      if (res.ok) {
-        setOtherExpenses(await res.json());
-      }
+      const data = await fetchAllPages<Expense>('/api/operations/expenses/');
+      setOtherExpenses(data);
     } catch (e) {
       console.error(e);
     }
@@ -88,9 +82,8 @@ export default function Fuel() {
     e.preventDefault();
     setErrorMsg('');
     try {
-      const res = await fetch('http://localhost:8000/api/operations/fuel/', {
+      await apiFetch('/api/operations/fuel/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           vehicle: parseInt(newFuel.vehicle),
           date: newFuel.date,
@@ -98,15 +91,11 @@ export default function Fuel() {
           cost: parseFloat(newFuel.cost).toFixed(2),
         }),
       });
-      if (res.ok) {
-        fetchFuelLogs();
-        setShowFuelModal(false);
-        setNewFuel({ ...newFuel, date: '', liters: '', cost: '' });
-      } else {
-        setErrorMsg(JSON.stringify(await res.json()));
-      }
+      fetchFuelLogs();
+      setShowFuelModal(false);
+      setNewFuel({ ...newFuel, date: '', liters: '', cost: '' });
     } catch (e) {
-      setErrorMsg('Network error');
+      setErrorMsg(String(e));
     }
   };
 
@@ -114,25 +103,20 @@ export default function Fuel() {
     e.preventDefault();
     setErrorMsg('');
     try {
-      const res = await fetch('http://localhost:8000/api/operations/expenses/', {
+      await apiFetch('/api/operations/expenses/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           vehicle: parseInt(newExpense.vehicle),
-          trip: null, // Add trip selector later if needed
+          trip: null,
           toll: parseFloat(newExpense.toll || '0').toFixed(2),
           other: parseFloat(newExpense.other || '0').toFixed(2),
         }),
       });
-      if (res.ok) {
-        fetchExpenses();
-        setShowExpenseModal(false);
-        setNewExpense({ ...newExpense, toll: '', other: '' });
-      } else {
-        setErrorMsg(JSON.stringify(await res.json()));
-      }
+      fetchExpenses();
+      setShowExpenseModal(false);
+      setNewExpense({ ...newExpense, toll: '', other: '' });
     } catch (e) {
-      setErrorMsg('Network error');
+      setErrorMsg(String(e));
     }
   };
 

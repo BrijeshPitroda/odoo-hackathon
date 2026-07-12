@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Calendar, ChevronDown, Info } from 'lucide-react';
+import { ChevronDown, Info } from 'lucide-react';
+import { apiFetch, fetchAllPages } from '../services/api';
 import styles from './Maintenance.module.css';
 
 interface Vehicle {
@@ -40,14 +41,11 @@ export default function Maintenance() {
 
   const fetchVehicles = async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/fleet/vehicles/');
-      if (res.ok) {
-        const data = await res.json();
-        setVehicles(data);
-        const activeVehicles = data.filter((v: Vehicle) => v.status !== 'Retired');
-        if (activeVehicles.length > 0) {
-          setFormVehicle(activeVehicles[0].id.toString());
-        }
+      const data = await fetchAllPages<Vehicle>('/api/fleet/vehicles/');
+      setVehicles(data);
+      const activeVehicles = data.filter((v: Vehicle) => v.status !== 'Retired');
+      if (activeVehicles.length > 0) {
+        setFormVehicle(activeVehicles[0].id.toString());
       }
     } catch (e) {
       console.error('Failed to fetch vehicles:', e);
@@ -56,11 +54,8 @@ export default function Maintenance() {
 
   const fetchLogs = async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/operations/maintenance/');
-      if (res.ok) {
-        const data = await res.json();
-        setServiceLogs(data);
-      }
+      const data = await fetchAllPages<ServiceLog>('/api/operations/maintenance/');
+      setServiceLogs(data);
     } catch (e) {
       console.error('Failed to fetch logs:', e);
     }
@@ -98,50 +93,28 @@ export default function Maintenance() {
     };
 
     try {
-      let res;
       if (selectedLogId) {
-        // Update existing record (PUT/PATCH)
-        res = await fetch(`http://localhost:8000/api/operations/maintenance/${selectedLogId}/`, {
+        await apiFetch(`/api/operations/maintenance/${selectedLogId}/`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
       } else {
-        // Create new record (POST)
-        res = await fetch('http://localhost:8000/api/operations/maintenance/', {
+        await apiFetch('/api/operations/maintenance/', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
       }
 
-      if (res.ok) {
-        // Optimistically update vehicle status
-        setVehicles((prev) =>
-          prev.map((v) => {
-            if (v.id.toString() === formVehicle) {
-              return {
-                ...v,
-                status: formStatus === 'Active' ? 'In Shop' : 'Available',
-              };
-            }
-            return v;
-          })
-        );
-        // Refresh logs and reset form
-        fetchLogs();
-        setSelectedLogId(null);
-        setFormService('');
-        setFormCost('');
-        setFormDate('');
-        setFormStatus('Active');
-      } else {
-        const errData = await res.json();
-        setErrorMsg(JSON.stringify(errData));
-      }
+      fetchVehicles();
+      fetchLogs();
+      setSelectedLogId(null);
+      setFormService('');
+      setFormCost('');
+      setFormDate('');
+      setFormStatus('Active');
     } catch (e) {
       console.error('Failed to save record:', e);
-      setErrorMsg('Network error while saving record.');
+      setErrorMsg(String(e));
     }
   };
 
