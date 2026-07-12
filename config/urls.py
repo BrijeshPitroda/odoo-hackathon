@@ -16,8 +16,19 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls")),
+    path("api/vehicles/", include("vehicles.urls")),
+    path("api/drivers/", include("drivers.urls")),
+    path("api/trips/", include("trips.urls")),
+    path("api/maintenance/", include("maintenance.urls")),
+    path("api/fuel/", include("fuel.urls")),
+    path("api/expenses/", include("expenses.urls")),
+    path("api/dashboard/", include("dashboard.urls")),
+    path("api/reports/", include("reports.urls")),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
 ]
