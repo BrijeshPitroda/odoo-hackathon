@@ -1,28 +1,29 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Truck, 
-  Users, 
-  Map, 
-  Wrench, 
-  Fuel, 
-  BarChart3, 
+import {
+  LayoutDashboard,
+  Truck,
+  Users,
+  Map,
+  Wrench,
+  Fuel,
+  BarChart3,
   Settings,
-  LogOut
+  LogOut,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { getNavItemsForRole } from '../config/roles';
 import styles from './Layout.module.css';
 
-const navItems = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/fleet', label: 'Fleet', icon: Truck },
-  { path: '/drivers', label: 'Drivers', icon: Users },
-  { path: '/trips', label: 'Trips', icon: Map },
-  { path: '/maintenance', label: 'Maintenance', icon: Wrench },
-  { path: '/fuel', label: 'Fuel & Expenses', icon: Fuel },
-  { path: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { path: '/settings', label: 'Settings', icon: Settings },
-];
+const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
+  '/': LayoutDashboard,
+  '/fleet': Truck,
+  '/drivers': Users,
+  '/trips': Map,
+  '/maintenance': Wrench,
+  '/fuel': Fuel,
+  '/analytics': BarChart3,
+  '/settings': Settings,
+};
 
 interface SidebarProps {
   onClose?: () => void;
@@ -31,6 +32,7 @@ interface SidebarProps {
 export default function Sidebar({ onClose }: SidebarProps) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const navItems = getNavItemsForRole(user?.role);
 
   const handleLogout = async () => {
     await logout();
@@ -62,13 +64,15 @@ export default function Sidebar({ onClose }: SidebarProps) {
 
       <nav className={styles.navMenu}>
         {navItems.map((item) => {
-          const Icon = item.icon;
+          const Icon = ICONS[item.path] || LayoutDashboard;
           return (
-            <NavLink 
-              key={item.path} 
-              to={item.path} 
+            <NavLink
+              key={item.path}
+              to={item.path}
               end={item.path === '/'}
-              className={({ isActive }) => isActive ? `${styles.navItem} ${styles.active}` : styles.navItem}
+              className={({ isActive }) =>
+                isActive ? `${styles.navItem} ${styles.active}` : styles.navItem
+              }
               onClick={onClose}
             >
               <Icon size={20} />

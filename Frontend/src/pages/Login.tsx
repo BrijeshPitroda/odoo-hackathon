@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, LogIn, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { getDefaultRoute } from '../config/roles';
 import styles from './Login.module.css';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState('Dispatcher');
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -24,8 +24,8 @@ export default function Login() {
     setLoading(true);
     setError(false);
     try {
-      await login(email, password, rememberMe);
-      navigate('/');
+      const data = await login(email, password, rememberMe);
+      navigate(getDefaultRoute(data.user.role));
     } catch {
       setError(true);
     } finally {
@@ -120,13 +120,10 @@ export default function Login() {
             </div>
 
             <div className={styles.formGroup}>
-              <label>OPERATING ROLE</label>
-              <select value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="Fleet Manager">Fleet Manager</option>
-                <option value="Dispatcher">Dispatcher</option>
-                <option value="Safety Officer">Safety Officer</option>
-                <option value="Financial Analyst">Financial Analyst</option>
-              </select>
+              <label>YOUR ROLE</label>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
+                Assigned automatically based on your account (Fleet Manager, Dispatcher, etc.)
+              </p>
             </div>
 
             <div className={styles.formActions}>

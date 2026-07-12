@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import {
   type AuthUser,
+  type LoginResponse,
   getStoredUser,
   login as apiLogin,
   logoutApi,
@@ -11,7 +12,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string, remember: boolean) => Promise<void>;
+  login: (email: string, password: string, remember: boolean) => Promise<LoginResponse>;
   logout: () => Promise<void>;
 }
 
@@ -29,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password: string, remember: boolean) => {
     const data = await apiLogin(email, password, remember);
     setUser(data.user);
+    return data;
   };
 
   const logout = async () => {
