@@ -1,38 +1,147 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Fuel as FuelIcon, Receipt, TrendingDown, BarChart2, ClipboardList } from 'lucide-react';
 import styles from './Fuel.module.css';
 
-export default function Fuel() {
-  const [fuelLogs, setFuelLogs] = useState([
-    { id: 1, vehicle: 'VAN-05', date: '05 Jul 2026', liters: '42 L', cost: '3,150.00' },
-    { id: 2, vehicle: 'TRUCK-11', date: '06 Jul 2026', liters: '110 L', cost: '8,400.00' },
-    { id: 3, vehicle: 'MINI-08', date: '06 Jul 2026', liters: '28 L', cost: '2,050.00' },
-  ]);
+interface Vehicle {
+  id: number;
+  name: string;
+}
 
-  const [otherExpenses, setOtherExpenses] = useState([
-    { id: 1, trip: 'TR001', vehicle: 'VAN-05', toll: '120.00', other: '0.00', maint: '0.00', status: 'AVAILABLE' },
-    { id: 2, trip: 'TR002', vehicle: 'TRX-12', toll: '340.00', other: '150.00', maint: '18,000.00', status: 'COMPLETED' },
-  ]);
+interface FuelLog {
+  id: number;
+  vehicle: number;
+  vehicle_name: string;
+  date: string;
+  liters: string;
+  cost: string;
+}
+
+interface Expense {
+  id: number;
+  trip: number | null;
+  vehicle: number;
+  vehicle_name: string;
+  toll: string;
+  other: string;
+  maintenance_log: number | null;
+  created_at: string;
+}
+
+export default function Fuel() {
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [fuelLogs, setFuelLogs] = useState<FuelLog[]>([]);
+  const [otherExpenses, setOtherExpenses] = useState<Expense[]>([]);
 
   const [showFuelModal, setShowFuelModal] = useState(false);
   const [showExpenseModal, setShowExpenseModal] = useState(false);
   
-  const [newFuel, setNewFuel] = useState({ vehicle: 'VAN-05', date: '', liters: '', cost: '' });
-  const [newExpense, setNewExpense] = useState({ trip: '', vehicle: 'VAN-05', toll: '', other: '', status: 'AVAILABLE' });
+  const [newFuel, setNewFuel] = useState({ vehicle: '', date: '', liters: '', cost: '' });
+  const [newExpense, setNewExpense] = useState({ vehicle: '', toll: '', other: '' });
+  
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleAddFuel = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFuelLogs([...fuelLogs, { id: fuelLogs.length + 1, ...newFuel, liters: newFuel.liters + ' L' }]);
-    setShowFuelModal(false);
-    setNewFuel({ vehicle: 'VAN-05', date: '', liters: '', cost: '' });
+  useEffect(() => {
+    fetchVehicles();
+    fetchFuelLogs();
+    fetchExpenses();
+  }, []);
+
+  const fetchVehicles = async () => {
+    try {
+      const res = await fetch('http://localhost:8000/api/fleet/vehicles/');
+      if (res.ok) {
+        const data = await res.json();
+        setVehicles(data);
+        if (data.length > 0) {
+          setNewFuel((prev) => ({ ...prev, vehicle: data[0].id.toString() }));
+          setNewExpense((prev) => ({ ...prev, vehicle: data[0].id.toString() }));
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
-  const handleAddExpense = (e: React.FormEvent) => {
-    e.preventDefault();
-    setOtherExpenses([...otherExpenses, { id: otherExpenses.length + 1, ...newExpense, maint: '0.00' }]);
-    setShowExpenseModal(false);
-    setNewExpense({ trip: '', vehicle: 'VAN-05', toll: '', other: '', status: 'AVAILABLE' });
+  const fetchFuelLogs = async () => {
+    try {
+      const res = await fetch('http://localhost:8000/api/operations/fuel/');
+      if (res.ok) {
+        setFuelLogs(await res.json());
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
+
+  const fetchExpenses = async () => {
+    try {
+      const res = await fetch('http://localhost:8000/api/operations/expenses/');
+      if (res.ok) {
+        setOtherExpenses(await res.json());
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleAddFuel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    try {
+      const res = await fetch('http://localhost:8000/api/operations/fuel/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          vehicle: parseInt(newFuel.vehicle),
+          date: newFuel.date,
+          liters: parseFloat(newFuel.liters).toFixed(2),
+          cost: parseFloat(newFuel.cost).toFixed(2),
+        }),
+      });
+      if (res.ok) {
+        fetchFuelLogs();
+        setShowFuelModal(false);
+        setNewFuel({ ...newFuel, date: '', liters: '', cost: '' });
+      } else {
+        setErrorMsg(JSON.stringify(await res.json()));
+      }
+    } catch (e) {
+      setErrorMsg('Network error');
+    }
+  };
+
+  const handleAddExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    try {
+      const res = await fetch('http://localhost:8000/api/operations/expenses/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          vehicle: parseInt(newExpense.vehicle),
+          trip: null, // Add trip selector later if needed
+          toll: parseFloat(newExpense.toll || '0').toFixed(2),
+          other: parseFloat(newExpense.other || '0').toFixed(2),
+        }),
+      });
+      if (res.ok) {
+        fetchExpenses();
+        setShowExpenseModal(false);
+        setNewExpense({ ...newExpense, toll: '', other: '' });
+      } else {
+        setErrorMsg(JSON.stringify(await res.json()));
+      }
+    } catch (e) {
+      setErrorMsg('Network error');
+    }
+  };
+
+  // Calculate total operational cost (front-end sum for demo)
+  const totalFuel = fuelLogs.reduce((acc, log) => acc + parseFloat(log.cost), 0);
+  const totalToll = otherExpenses.reduce((acc, exp) => acc + parseFloat(exp.toll), 0);
+  const totalOther = otherExpenses.reduce((acc, exp) => acc + parseFloat(exp.other), 0);
+  // Total operational cost
+  const totalCost = totalFuel + totalToll + totalOther;
 
   return (
     <div className={styles.pageContainer}>
@@ -42,10 +151,10 @@ export default function Fuel() {
           <p className={styles.pageSubtitle}>Real-time consumption tracking across active units.</p>
         </div>
         <div className={styles.headerActions}>
-          <button className={styles.actionBtn} onClick={() => setShowFuelModal(true)}>
+          <button className={styles.actionBtn} onClick={() => { setShowFuelModal(true); setErrorMsg(''); }}>
             <FuelIcon size={18} /> + Log Fuel
           </button>
-          <button className={`${styles.actionBtn} ${styles.actionBtnSecondary}`} onClick={() => setShowExpenseModal(true)}>
+          <button className={`${styles.actionBtn} ${styles.actionBtnSecondary}`} onClick={() => { setShowExpenseModal(true); setErrorMsg(''); }}>
             <Receipt size={18} /> + Add Expense
           </button>
         </div>
@@ -64,12 +173,15 @@ export default function Fuel() {
           <tbody>
             {fuelLogs.map((log) => (
               <tr key={log.id}>
-                <td className={styles.vehicleCol}>{log.vehicle}</td>
+                <td className={styles.vehicleCol}>{log.vehicle_name || log.vehicle}</td>
                 <td>{log.date}</td>
-                <td>{log.liters}</td>
-                <td className={styles.costCol}>{log.cost}</td>
+                <td>{log.liters} L</td>
+                <td className={styles.costCol}>${log.cost}</td>
               </tr>
             ))}
+            {fuelLogs.length === 0 && (
+              <tr><td colSpan={4} style={{ textAlign: 'center', padding: '1rem' }}>No fuel records found.</td></tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -85,24 +197,21 @@ export default function Fuel() {
               <th>TOLL ($)</th>
               <th>OTHER ($)</th>
               <th>MAINT. (LINKED)</th>
-              <th>STATUS</th>
             </tr>
           </thead>
           <tbody>
             {otherExpenses.map((exp) => (
               <tr key={exp.id}>
-                <td className={styles.tripCol}>{exp.trip}</td>
-                <td className={styles.vehicleCol}>{exp.vehicle}</td>
-                <td>{exp.toll}</td>
-                <td>{exp.other}</td>
-                <td className={exp.maint !== '0.00' ? styles.costColError : ''}>{exp.maint}</td>
-                <td>
-                  <span className={`${styles.badge} ${styles[exp.status.replace(' ', '')]}`}>
-                    {exp.status}
-                  </span>
-                </td>
+                <td className={styles.tripCol}>{exp.trip || 'N/A'}</td>
+                <td className={styles.vehicleCol}>{exp.vehicle_name || exp.vehicle}</td>
+                <td>${exp.toll}</td>
+                <td>${exp.other}</td>
+                <td>{exp.maintenance_log ? 'Yes' : 'No'}</td>
               </tr>
             ))}
+            {otherExpenses.length === 0 && (
+              <tr><td colSpan={5} style={{ textAlign: 'center', padding: '1rem' }}>No expense records found.</td></tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -152,7 +261,7 @@ export default function Fuel() {
           </div>
           <div className={styles.totalValue}>
             <span className={styles.currency}>$</span>
-            34,070<span className={styles.decimals}>.00</span>
+            {totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
         </div>
       </div>
@@ -161,15 +270,14 @@ export default function Fuel() {
         <div className={styles.modalOverlay}>
           <div className={styles.modalContent}>
             <h3>Log Fuel</h3>
+            {errorMsg && <p style={{ color: 'red', fontSize: '0.8rem' }}>{errorMsg}</p>}
             <form onSubmit={handleAddFuel} className={styles.modalForm}>
-              <select value={newFuel.vehicle} onChange={e => setNewFuel({...newFuel, vehicle: e.target.value})}>
-                <option>VAN-05</option>
-                <option>TRUCK-11</option>
-                <option>MINI-08</option>
+              <select value={newFuel.vehicle} onChange={e => setNewFuel({...newFuel, vehicle: e.target.value})} required>
+                {vehicles.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
               </select>
-              <input type="text" placeholder="Date (e.g. 05 Jul 2026)" value={newFuel.date} onChange={e => setNewFuel({...newFuel, date: e.target.value})} required />
-              <input type="number" placeholder="Liters" value={newFuel.liters} onChange={e => setNewFuel({...newFuel, liters: e.target.value})} required />
-              <input type="text" placeholder="Cost ($)" value={newFuel.cost} onChange={e => setNewFuel({...newFuel, cost: e.target.value})} required />
+              <input type="date" value={newFuel.date} onChange={e => setNewFuel({...newFuel, date: e.target.value})} required />
+              <input type="number" step="0.01" placeholder="Liters" value={newFuel.liters} onChange={e => setNewFuel({...newFuel, liters: e.target.value})} required />
+              <input type="number" step="0.01" placeholder="Cost ($)" value={newFuel.cost} onChange={e => setNewFuel({...newFuel, cost: e.target.value})} required />
               <div className={styles.modalActions}>
                 <button type="button" onClick={() => setShowFuelModal(false)} className={styles.cancelBtn}>Cancel</button>
                 <button type="submit" className={styles.saveBtn}>Log Fuel</button>
@@ -183,18 +291,13 @@ export default function Fuel() {
         <div className={styles.modalOverlay}>
           <div className={styles.modalContent}>
             <h3>Add Expense</h3>
+            {errorMsg && <p style={{ color: 'red', fontSize: '0.8rem' }}>{errorMsg}</p>}
             <form onSubmit={handleAddExpense} className={styles.modalForm}>
-              <input type="text" placeholder="Trip ID (e.g. TR003)" value={newExpense.trip} onChange={e => setNewExpense({...newExpense, trip: e.target.value})} required />
-              <select value={newExpense.vehicle} onChange={e => setNewExpense({...newExpense, vehicle: e.target.value})}>
-                <option>VAN-05</option>
-                <option>TRX-12</option>
+              <select value={newExpense.vehicle} onChange={e => setNewExpense({...newExpense, vehicle: e.target.value})} required>
+                {vehicles.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
               </select>
-              <input type="number" placeholder="Toll ($)" value={newExpense.toll} onChange={e => setNewExpense({...newExpense, toll: e.target.value})} required />
-              <input type="number" placeholder="Other ($)" value={newExpense.other} onChange={e => setNewExpense({...newExpense, other: e.target.value})} required />
-              <select value={newExpense.status} onChange={e => setNewExpense({...newExpense, status: e.target.value})}>
-                <option>AVAILABLE</option>
-                <option>COMPLETED</option>
-              </select>
+              <input type="number" step="0.01" placeholder="Toll ($)" value={newExpense.toll} onChange={e => setNewExpense({...newExpense, toll: e.target.value})} required />
+              <input type="number" step="0.01" placeholder="Other ($)" value={newExpense.other} onChange={e => setNewExpense({...newExpense, other: e.target.value})} required />
               <div className={styles.modalActions}>
                 <button type="button" onClick={() => setShowExpenseModal(false)} className={styles.cancelBtn}>Cancel</button>
                 <button type="submit" className={styles.saveBtn}>Add Expense</button>

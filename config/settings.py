@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     'corsheaders',
 
     'accounts',
+    'fleet',
+    'operations',
 ]
 
 MEDIA_URL = "/media/"
